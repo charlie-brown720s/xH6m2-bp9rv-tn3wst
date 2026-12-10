@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Liebes-Counter">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1a1218" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#faf5f3" media="(prefers-color-scheme: light)">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%231a1218'/><text x='90' y='120' font-size='100' text-anchor='middle' fill='%23d4a0a0'>&#x2661;</text></svg>">
+<title>Unser Liebes-Counter</title>
+<meta name="claude:search" content="Romantischer Beziehungs-Counter mit reichem Blumenhintergrund. Zeigt wie lange ein Paar zusammen ist in Jahren, Monaten, Tagen, Stunden, Minuten und Sekunden. Namen, Startdatum und Akzentfarbe sind editierbar. Elegantes Design mit botanischen Illustrationen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+/* Plan: deep warm dark, rose accent, Cormorant display + Jost body, rich floral canvas bg */
+:root {
+  --bg: #1a1218;
+  --bg-card: rgba(36, 28, 32, 0.85);
+  --text: #f0e6ea;
+  --text-muted: #9e8d93;
+  --accent: #d4a0a0;
+  --accent-glow: rgba(212, 160, 160, 0.15);
+  --border: rgba(58, 46, 51, 0.7);
+  --font-display: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+  --font-body: 'Jost', system-ui, sans-serif;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #faf5f3;
+    --bg-card: rgba(255, 255, 255, 0.85);
+    --text: #2a1f23;
+    --text-muted: #7a6b70;
+    --accent: #b07070;
+    --accent-glow: rgba(176, 112, 112, 0.1);
+    --border: rgba(232, 221, 224, 0.7);
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #faf5f3;
+  --bg-card: rgba(255, 255, 255, 0.85);
+  --text: #2a1f23;
+  --text-muted: #7a6b70;
+  --accent: #b07070;
+  --accent-glow: rgba(176, 112, 112, 0.1);
+  --border: rgba(232, 221, 224, 0.7);
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #1a1218;
+  --bg-card: rgba(36, 28, 32, 0.85);
+  --text: #f0e6ea;
+  --text-muted: #9e8d93;
+  --accent: #d4a0a0;
+  --accent-glow: rgba(212, 160, 160, 0.15);
+  --border: rgba(58, 46, 51, 0.7);
+  color-scheme: dark;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-weight: 300;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  padding: 24px 16px;
+  padding-top: calc(env(safe-area-inset-top, 0px) + 24px);
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 24px);
+  line-height: 1.5;
+  position: relative;
+  overflow-x: hidden;
+}
+</style>
+
+<style>
+/* Canvas background */
+#floralCanvas {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+}
+</style>
+
+<style>
+/* Hero section */
+.container {
+  max-width: 480px;
+  width: 100%;
+  text-align: center;
+  position: relative;
+  z-index: 1;
+}
+.hearts {
+  font-size: 1.4rem;
+  letter-spacing: 0.3em;
+  color: var(--accent);
+  margin-bottom: 12px;
+  opacity: 0.7;
+}
+.names {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 6vw, 3rem);
+  font-weight: 600;
+  line-height: 1.2;
+  margin-bottom: 4px;
+  color: var(--text);
+  text-wrap: balance;
+}
+.names .amp {
+  font-style: italic;
+  font-weight: 400;
+  color: var(--accent);
+  margin: 0 0.15em;
+}
+.since-label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 28px;
+}
+</style>
+
+<style>
+/* Counter grid */
+.counter-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 32px;
+}
+.counter-cell {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 8px 12px;
+  position: relative;
+  overflow: hidden;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.counter-cell::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--accent);
+  opacity: 0.5;
+}
+.counter-value {
+  font-family: var(--font-display);
+  font-size: clamp(1.6rem, 5vw, 2.2rem);
+  font-weight: 600;
+  line-height: 1;
+  margin-bottom: 4px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+.counter-label {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.counter-cell.total {
+  grid-column: 1 / -1;
+  background: var(--accent-glow);
+  border-color: var(--accent);
+  border-width: 1px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.counter-cell.total .counter-value {
+  color: var(--accent);
+  font-size: clamp(1.4rem, 4vw, 1.8rem);
+}
+</style>
+
+<style>
+/* Live clock */
+.live-row {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-bottom: 36px;
+}
+.live-cell {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px 8px;
+  min-width: 64px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.live-value {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  margin-bottom: 2px;
+}
+.live-label {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.pulse-dot {
+  display: inline-block;
+  width: 6px; height: 6px;
+  background: var(--accent);
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: middle;
+  animation: pulse 2s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 0.4; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+</style>
+
+<style>
+/* Settings */
+.settings-toggle {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-family: var(--font-body);
+  font-size: 0.8rem;
+  padding: 8px 18px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+  letter-spacing: 0.05em;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.settings-toggle:hover, .settings-toggle:focus-visible {
+  color: var(--accent);
+  border-color: var(--accent);
+  outline: none;
+}
+.settings-panel {
+  max-width: 480px;
+  width: 100%;
+  margin-top: 20px;
+  position: relative;
+  z-index: 1;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px 20px;
+  display: none;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+.settings-panel.open { display: block; }
+.settings-panel label {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+  text-align: left;
+}
+.settings-panel input[type="text"],
+.settings-panel input[type="date"] {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  padding: 10px 14px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.settings-panel input:focus {
+  border-color: var(--accent);
+}
+.color-row {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+.color-swatch {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: border-color 0.2s, transform 0.15s;
+}
+.color-swatch:hover, .color-swatch:focus-visible {
+  transform: scale(1.15);
+  outline: none;
+}
+.color-swatch.active {
+  border-color: var(--text);
+}
+.color-custom-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.color-custom-wrap input[type="color"] {
+  width: 36px; height: 36px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: 0;
+  border-radius: 50%;
+}
+</style>
+</head>
+<body>
+
+<canvas id="floralCanvas"></canvas>
+
+<div class="container">
+  <div class="hearts">&#9825; &#9825; &#9825;</div>
+  <div class="names" id="namesDisplay"><span id="name1">Name 1</span><span class="amp">&</span><span id="name2">Name 2</span></div>
+  <div class="since-label">zusammen seit <span id="sinceDisplay">...</span></div>
+
+  <div class="counter-grid">
+    <div class="counter-cell"><div class="counter-value" id="cYears">0</div><div class="counter-label">Jahre</div></div>
+    <div class="counter-cell"><div class="counter-value" id="cMonths">0</div><div class="counter-label">Monate</div></div>
+    <div class="counter-cell"><div class="counter-value" id="cDays">0</div><div class="counter-label">Tage</div></div>
+    <div class="counter-cell total"><div class="counter-value" id="cTotal">0 Tage zusammen</div><div class="counter-label">insgesamt</div></div>
+  </div>
+
+  <div class="live-row">
+    <div class="live-cell"><div class="live-value" id="cHours">0</div><div class="live-label">Stunden</div></div>
+    <div class="live-cell"><div class="live-value" id="cMins">0</div><div class="live-label">Minuten</div></div>
+    <div class="live-cell"><div class="live-value"><span class="pulse-dot"></span><span id="cSecs">0</span></div><div class="live-label">Sekunden</div></div>
+  </div>
+
+  <button class="settings-toggle" id="settingsBtn">Anpassen</button>
+</div>
+
+<div class="settings-panel" id="settingsPanel">
+  <label for="inputName1">Name 1</label>
+  <input type="text" id="inputName1" placeholder="Dein Name" maxlength="30">
+
+  <label for="inputName2">Name 2</label>
+  <input type="text" id="inputName2" placeholder="Name deines Schatzes" maxlength="30">
+
+  <label for="inputDate">Zusammen seit</label>
+  <input type="date" id="inputDate">
+
+  <label>Akzentfarbe</label>
+  <div class="color-row" id="colorRow">
+    <button class="color-swatch" data-color="#d4a0a0" style="background:#d4a0a0" title="Rose"></button>
+    <button class="color-swatch" data-color="#a0b8d4" style="background:#a0b8d4" title="Himmel"></button>
+    <button class="color-swatch" data-color="#a0d4b8" style="background:#a0d4b8" title="Mint"></button>
+    <button class="color-swatch" data-color="#d4c0a0" style="background:#d4c0a0" title="Gold"></button>
+    <button class="color-swatch" data-color="#c4a0d4" style="background:#c4a0d4" title="Lavendel"></button>
+    <div class="color-custom-wrap">
+      <input type="color" id="customColor" value="#d4a0a0" title="Eigene Farbe">
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  // ========== FLORAL CANVAS BACKGROUND ==========
+  const canvas = document.getElementById('floralCanvas');
+  const ctx = canvas.getContext('2d');
+  let accentColor = '#d4a0a0';
+  let dpr = window.devicePixelRatio || 1;
+
+  function hexToRgb(hex) {
+    const r = parseInt(hex.slice(1,3),16);
+    const g = parseInt(hex.slice(3,5),16);
+    const b = parseInt(hex.slice(5,7),16);
+    return {r,g,b};
+  }
+
+  function resizeCanvas() {
+    dpr = window.devicePixelRatio || 1;
+    canvas.width = window.innerWidth * dpr;
+    canvas.height = window.innerHeight * dpr;
+    canvas.style.width = window.innerWidth + 'px';
+    canvas.style.height = window.innerHeight + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    drawFlowers();
+  }
+
+  // Seeded random for consistent layout
+  function seededRandom(seed) {
+    let s = seed;
+    return function() {
+      s = (s * 16807 + 0) % 2147483647;
+      return (s - 1) / 2147483646;
+    };
+  }
+
+  function drawPetal(cx, cy, angle, len, width, color, alpha) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(width * 0.6, -len * 0.3, width, -len * 0.7, 0, -len);
+    ctx.bezierCurveTo(-width, -len * 0.7, -width * 0.6, -len * 0.3, 0, 0);
+    ctx.strokeStyle = color;
+    ctx.globalAlpha = alpha;
+    ctx.lineWidth = 0.8;
+    ctx.stroke();
+    // Vein
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.quadraticCurveTo(width * 0.1, -len * 0.5, 0, -len * 0.85);
+    ctx.lineWidth = 0.4;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawRose(cx, cy, size, color, alpha) {
+    const petals = 5 + Math.floor(size / 8);
+    for (let ring = 0; ring < 3; ring++) {
+      const ringPetals = petals - ring;
+      const ringSize = size * (1 - ring * 0.25);
+      const ringWidth = ringSize * 0.4;
+      for (let i = 0; i < ringPetals; i++) {
+        const angle = (Math.PI * 2 / ringPetals) * i + ring * 0.3;
+        drawPetal(cx, cy, angle, ringSize, ringWidth, color, alpha * (0.7 + ring * 0.1));
+      }
+    }
+    // Center spiral
+    ctx.save();
+    ctx.globalAlpha = alpha * 0.6;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 0.5;
+    ctx.beginPath();
+    for (let t = 0; t < Math.PI * 4; t += 0.1) {
+      const r = t * size * 0.02;
+      const x = cx + Math.cos(t) * r;
+      const y = cy + Math.sin(t) * r;
+      if (t === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawSimpleFlower(cx, cy, size, petalCount, color, alpha) {
+    for (let i = 0; i < petalCount; i++) {
+      const angle = (Math.PI * 2 / petalCount) * i;
+      drawPetal(cx, cy, angle, size, size * 0.35, color, alpha);
+    }
+    // Center dot
+    ctx.save();
+    ctx.globalAlpha = alpha * 0.5;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 0.6;
+    ctx.beginPath();
+    ctx.arc(cx, cy, size * 0.12, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawLeaf(cx, cy, angle, len, color, alpha) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 0.6;
+    // Leaf shape
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(len * 0.4, -len * 0.15, len * 0.7, -len * 0.1, len, 0);
+    ctx.bezierCurveTo(len * 0.7, len * 0.1, len * 0.4, len * 0.15, 0, 0);
+    ctx.stroke();
+    // Central vein
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(len * 0.9, 0);
+    ctx.lineWidth = 0.3;
+    ctx.stroke();
+    // Side veins
+    for (let i = 1; i <= 3; i++) {
+      const vx = len * i * 0.22;
+      ctx.beginPath();
+      ctx.moveTo(vx, 0);
+      ctx.lineTo(vx + len * 0.1, -len * 0.06);
+      ctx.moveTo(vx, 0);
+      ctx.lineTo(vx + len * 0.1, len * 0.06);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawStem(x1, y1, x2, y2, color, alpha) {
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 0.7;
+    ctx.beginPath();
+    const mx = (x1 + x2) / 2 + (Math.random() - 0.5) * 20;
+    const my = (y1 + y2) / 2 + (Math.random() - 0.5) * 20;
+    ctx.moveTo(x1, y1);
+    ctx.quadraticCurveTo(mx, my, x2, y2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawTendril(cx, cy, angle, len, color, alpha) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 0.4;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    for (let t = 0; t < len; t += 1) {
+      const x = t;
+      const y = Math.sin(t * 0.15) * (t * 0.15);
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawFloatingPetal(cx, cy, angle, size, color, alpha) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 0.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(size * 0.5, -size * 0.3, size * 0.8, -size * 0.6, 0, -size);
+    ctx.bezierCurveTo(-size * 0.8, -size * 0.6, -size * 0.5, -size * 0.3, 0, 0);
+    ctx.stroke();
+    // Vein
+    ctx.beginPath();
+    ctx.moveTo(0, -size * 0.1);
+    ctx.lineTo(0, -size * 0.8);
+    ctx.lineWidth = 0.3;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawBud(cx, cy, angle, size, color, alpha) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.globalAlpha = alpha;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 0.5;
+    // Closed petals
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(-size * 0.3, -size * 0.5, -size * 0.1, -size, 0, -size * 1.1);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(size * 0.3, -size * 0.5, size * 0.1, -size, 0, -size * 1.1);
+    ctx.stroke();
+    // Sepal
+    ctx.beginPath();
+    ctx.moveTo(-size * 0.15, -size * 0.1);
+    ctx.bezierCurveTo(-size * 0.4, -size * 0.3, -size * 0.2, -size * 0.5, 0, -size * 0.4);
+    ctx.lineWidth = 0.4;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawFlowers() {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    ctx.clearRect(0, 0, w, h);
+
+    const rgb = hexToRgb(accentColor);
+    const color = `rgb(${rgb.r},${rgb.g},${rgb.b})`;
+    const rng = seededRandom(42);
+
+    // Large roses in corners and edges
+    const roses = [
+      { x: w * 0.08, y: h * 0.88, s: 45 },
+      { x: w * 0.92, y: h * 0.08, s: 40 },
+      { x: w * 0.05, y: h * 0.12, s: 35 },
+      { x: w * 0.95, y: h * 0.92, s: 42 },
+      { x: w * 0.88, y: h * 0.5, s: 32 },
+      { x: w * 0.12, y: h * 0.55, s: 30 },
+      { x: w * 0.5, y: h * 0.95, s: 28 },
+      { x: w * 0.5, y: h * 0.03, s: 25 },
+    ];
+    roses.forEach(r => drawRose(r.x, r.y, r.s, color, 0.3));
+
+    // Medium simple flowers scattered
+    for (let i = 0; i < 18; i++) {
+      const x = rng() * w;
+      const y = rng() * h;
+      const s = 12 + rng() * 18;
+      const petals = 4 + Math.floor(rng() * 3);
+      drawSimpleFlower(x, y, s, petals, color, 0.2 + rng() * 0.12);
+    }
+
+    // Stems connecting some flowers
+    for (let i = 0; i < 12; i++) {
+      const x1 = rng() * w;
+      const y1 = rng() * h;
+      const angle = rng() * Math.PI * 2;
+      const len = 60 + rng() * 100;
+      const x2 = x1 + Math.cos(angle) * len;
+      const y2 = y1 + Math.sin(angle) * len;
+      drawStem(x1, y1, x2, y2, color, 0.15 + rng() * 0.1);
+
+      // Leaves along stems
+      const leafCount = 1 + Math.floor(rng() * 3);
+      for (let j = 0; j < leafCount; j++) {
+        const t = 0.3 + rng() * 0.5;
+        const lx = x1 + (x2 - x1) * t;
+        const ly = y1 + (y2 - y1) * t;
+        const la = angle + (rng() > 0.5 ? 0.5 : -0.5) + rng() * 0.4;
+        drawLeaf(lx, ly, la, 15 + rng() * 20, color, 0.2 + rng() * 0.1);
+      }
+    }
+
+    // Extra leaves scattered
+    for (let i = 0; i < 25; i++) {
+      const x = rng() * w;
+      const y = rng() * h;
+      const a = rng() * Math.PI * 2;
+      const len = 18 + rng() * 25;
+      drawLeaf(x, y, a, len, color, 0.18 + rng() * 0.12);
+    }
+
+    // Floating petals
+    for (let i = 0; i < 30; i++) {
+      const x = rng() * w;
+      const y = rng() * h;
+      const a = rng() * Math.PI * 2;
+      const s = 8 + rng() * 14;
+      drawFloatingPetal(x, y, a, s, color, 0.15 + rng() * 0.15);
+    }
+
+    // Buds
+    for (let i = 0; i < 15; i++) {
+      const x = rng() * w;
+      const y = rng() * h;
+      const a = rng() * Math.PI * 2;
+      const s = 6 + rng() * 10;
+      drawBud(x, y, a, s, color, 0.2 + rng() * 0.1);
+    }
+
+    // Tendrils
+    for (let i = 0; i < 12; i++) {
+      const x = rng() * w;
+      const y = rng() * h;
+      const a = rng() * Math.PI * 2;
+      const len = 30 + rng() * 50;
+      drawTendril(x, y, a, len, color, 0.12 + rng() * 0.1);
+    }
+
+    // Tiny dots like pollen
+    ctx.globalAlpha = 0.2;
+    ctx.fillStyle = color;
+    for (let i = 0; i < 60; i++) {
+      const x = rng() * w;
+      const y = rng() * h;
+      const r = 0.8 + rng() * 1.5;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  window.addEventListener('resize', resizeCanvas);
+
+  // ========== APP LOGIC ==========
+  const STORAGE_KEY = 'love-counter-data';
+  let state = loadState();
+
+  function defaultState() {
+    return { name1: 'Name 1', name2: 'Name 2', date: '', accent: '#d4a0a0' };
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) return { ...defaultState(), ...JSON.parse(raw) };
+    } catch (e) {}
+    return defaultState();
+  }
+
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  const $name1 = document.getElementById('name1');
+  const $name2 = document.getElementById('name2');
+  const $since = document.getElementById('sinceDisplay');
+  const $cYears = document.getElementById('cYears');
+  const $cMonths = document.getElementById('cMonths');
+  const $cDays = document.getElementById('cDays');
+  const $cTotal = document.getElementById('cTotal');
+  const $cHours = document.getElementById('cHours');
+  const $cMins = document.getElementById('cMins');
+  const $cSecs = document.getElementById('cSecs');
+  const $settingsBtn = document.getElementById('settingsBtn');
+  const $settingsPanel = document.getElementById('settingsPanel');
+  const $inputName1 = document.getElementById('inputName1');
+  const $inputName2 = document.getElementById('inputName2');
+  const $inputDate = document.getElementById('inputDate');
+  const $colorRow = document.getElementById('colorRow');
+  const $customColor = document.getElementById('customColor');
+
+  function applyState() {
+    $name1.textContent = state.name1 || 'Name 1';
+    $name2.textContent = state.name2 || 'Name 2';
+    $inputName1.value = state.name1 || '';
+    $inputName2.value = state.name2 || '';
+    $inputDate.value = state.date || '';
+    applyAccent(state.accent);
+    updateSwatches();
+    if (state.date) {
+      const d = new Date(state.date);
+      $since.textContent = d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
+    } else {
+      $since.textContent = '...';
+    }
+  }
+
+  function applyAccent(hex) {
+    accentColor = hex;
+    document.documentElement.style.setProperty('--accent', hex);
+    const r = parseInt(hex.slice(1,3),16);
+    const g = parseInt(hex.slice(3,5),16);
+    const b = parseInt(hex.slice(5,7),16);
+    document.documentElement.style.setProperty('--accent-glow', `rgba(${r},${g},${b},0.15)`);
+    drawFlowers();
+  }
+
+  function updateSwatches() {
+    document.querySelectorAll('.color-swatch').forEach(s => {
+      s.classList.toggle('active', s.dataset.color === state.accent);
+    });
+    $customColor.value = state.accent;
+  }
+
+  function updateCounter() {
+    if (!state.date) {
+      $cYears.textContent = '-';
+      $cMonths.textContent = '-';
+      $cDays.textContent = '-';
+      $cTotal.textContent = 'Datum eingeben';
+      $cHours.textContent = '-';
+      $cMins.textContent = '-';
+      $cSecs.textContent = '-';
+      return;
+    }
+    const start = new Date(state.date + 'T00:00:00');
+    const now = new Date();
+    if (start > now) {
+      $cYears.textContent = '0'; $cMonths.textContent = '0'; $cDays.textContent = '0';
+      $cTotal.textContent = 'Noch nicht soweit';
+      $cHours.textContent = '0'; $cMins.textContent = '0'; $cSecs.textContent = '0';
+      return;
+    }
+    let years = now.getFullYear() - start.getFullYear();
+    let months = now.getMonth() - start.getMonth();
+    let days = now.getDate() - start.getDate();
+    if (days < 0) { months--; days += new Date(now.getFullYear(), now.getMonth(), 0).getDate(); }
+    if (months < 0) { years--; months += 12; }
+    $cYears.textContent = years.toLocaleString('de-DE');
+    $cMonths.textContent = months;
+    $cDays.textContent = days;
+    const diffMs = now - start;
+    $cTotal.textContent = Math.floor(diffMs / 86400000).toLocaleString('de-DE') + ' Tage zusammen';
+    const todayMs = diffMs % 86400000;
+    $cHours.textContent = String(Math.floor(todayMs / 3600000)).padStart(2, '0');
+    $cMins.textContent = String(Math.floor((todayMs % 3600000) / 60000)).padStart(2, '0');
+    $cSecs.textContent = String(Math.floor((todayMs % 60000) / 1000)).padStart(2, '0');
+  }
+
+  $settingsBtn.addEventListener('click', () => {
+    $settingsPanel.classList.toggle('open');
+    $settingsBtn.textContent = $settingsPanel.classList.contains('open') ? 'Fertig' : 'Anpassen';
+  });
+  $inputName1.addEventListener('input', () => { state.name1 = $inputName1.value.trim() || 'Name 1'; $name1.textContent = state.name1; saveState(); });
+  $inputName2.addEventListener('input', () => { state.name2 = $inputName2.value.trim() || 'Name 2'; $name2.textContent = state.name2; saveState(); });
+  $inputDate.addEventListener('change', () => { state.date = $inputDate.value; saveState(); applyState(); });
+  $colorRow.addEventListener('click', (e) => {
+    const swatch = e.target.closest('.color-swatch');
+    if (!swatch) return;
+    state.accent = swatch.dataset.color;
+    saveState(); applyAccent(state.accent); updateSwatches();
+  });
+  $customColor.addEventListener('input', () => { state.accent = $customColor.value; saveState(); applyAccent(state.accent); updateSwatches(); });
+
+  // Init
+  resizeCanvas();
+  applyState();
+  updateCounter();
+  setInterval(updateCounter, 1000);
+})();
+</script>
+</body>
+</html>
